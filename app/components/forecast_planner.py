@@ -17,8 +17,8 @@ from src.data.holidays import get_holiday_context
 from src.data.weather_api import (
     WEATHER_CATEGORY_LABELS,
     WEATHER_SCENARIO_PRESETS,
-    build_scenario_weather_frame,
     get_live_weather_for_target_date,
+    resolve_active_scenario_override,
 )
 from src.decision_support.briefing_generator import (
     build_daily_operations_briefing,
@@ -38,6 +38,22 @@ from src.planning.availability import (
     compute_peak_bike_requirement,
 )
 from src.utils.formatting import format_hour_dual
+
+
+def _persist_wx_mode() -> None:
+    if "planner_wx_mode_select" in st.session_state:
+        st.session_state["_persisted_wx_mode"] = st.session_state["planner_wx_mode_select"]
+
+
+def _persist_wx_sliders() -> None:
+    for wkey, pkey in (
+        ("wx_slider_temp", "_persisted_wx_temp"),
+        ("wx_slider_hum", "_persisted_wx_hum"),
+        ("wx_slider_wind", "_persisted_wx_wind"),
+        ("wx_slider_ws", "_persisted_wx_ws"),
+    ):
+        if wkey in st.session_state:
+            st.session_state[pkey] = st.session_state[wkey]
 
 
 def render_forecast_planner_page(
@@ -83,9 +99,13 @@ def render_forecast_planner_page(
         "custom": "Custom Hypothetical Sliders",
     }
 
-    current_mode = st.session_state.get("planner_wx_mode_select", "baseline")
-    if current_mode not in preset_options:
-        current_mode = "baseline"
+    if "_persisted_wx_mode" not in st.session_state or st.session_state["_persisted_wx_mode"] not in preset_options:
+        st.session_state["_persisted_wx_mode"] = "baseline"
+    if "planner_wx_mode_select" not in st.session_state or st.session_state["planner_wx_mode_select"] not in preset_options:
+        st.session_state["planner_wx_mode_select"] = st.session_state["_persisted_wx_mode"]
+    else:
+        st.session_state["_persisted_wx_mode"] = st.session_state["planner_wx_mode_select"]
+    current_mode = st.session_state["_persisted_wx_mode"]
 
     live_hourly_ready = (
         current_mode == "live_dc"
@@ -134,42 +154,44 @@ def render_forecast_planner_page(
         st.session_state["wx_slider_hum"] = float(init_tuple[1])
         st.session_state["wx_slider_wind"] = float(init_tuple[2])
         st.session_state["wx_slider_ws"] = init_tuple[3]
+        st.session_state["_persisted_wx_temp"] = init_tuple[0]
+        st.session_state["_persisted_wx_hum"] = float(init_tuple[1])
+        st.session_state["_persisted_wx_wind"] = float(init_tuple[2])
+        st.session_state["_persisted_wx_ws"] = init_tuple[3]
         st.session_state["_wx_sync_defaults"] = init_tuple
         st.session_state["_wx_sync_token"] = sync_token
+    else:
+        if "wx_slider_temp" not in st.session_state and "_persisted_wx_temp" in st.session_state:
+            st.session_state["wx_slider_temp"] = st.session_state["_persisted_wx_temp"]
+        if "wx_slider_hum" not in st.session_state and "_persisted_wx_hum" in st.session_state:
+            st.session_state["wx_slider_hum"] = st.session_state["_persisted_wx_hum"]
+        if "wx_slider_wind" not in st.session_state and "_persisted_wx_wind" in st.session_state:
+            st.session_state["wx_slider_wind"] = st.session_state["_persisted_wx_wind"]
+        if "wx_slider_ws" not in st.session_state and "_persisted_wx_ws" in st.session_state:
+            st.session_state["wx_slider_ws"] = st.session_state["_persisted_wx_ws"]
 
     temp_c = float(st.session_state.get("wx_slider_temp", init_tuple[0]))
     humidity_pct = float(st.session_state.get("wx_slider_hum", init_tuple[1]))
     wind_kmh = float(st.session_state.get("wx_slider_wind", init_tuple[2]))
     weathersit = int(st.session_state.get("wx_slider_ws", init_tuple[3]))
+    st.session_state["_persisted_wx_temp"] = temp_c
+    st.session_state["_persisted_wx_hum"] = humidity_pct
+    st.session_state["_persisted_wx_wind"] = wind_kmh
+    st.session_state["_persisted_wx_ws"] = weathersit
     sync_defs = st.session_state.get("_wx_sync_defaults", init_tuple)
-    sliders_modified_from_preset = (
-        abs(temp_c - sync_defs[0]) > 0.25
-        or abs(humidity_pct - sync_defs[1]) > 1.5
-        or abs(wind_kmh - sync_defs[2]) > 1.5
-        or int(weathersit) != sync_defs[3]
-    )
 
-    if live_hourly_ready and not sliders_modified_from_preset:
-        wx_override = (
-            live_weather["hourly_df"]
-            .head(24)[["hr", "temp_c", "humidity_pct", "wind_kmh", "weathersit", "wx_temp", "wx_hum", "wx_windspeed", "wx_weathersit"]]
-            .sort_values("hr")
-            .reset_index(drop=True)
-        )
-        scenario_label = "Simulated Open-Meteo Profile (Hypothetical)"
-    elif current_mode != "baseline" or sliders_modified_from_preset:
-        wx_override = build_scenario_weather_frame(
-            target_date=selected_date,
-            temp_c=temp_c,
-            humidity_pct=humidity_pct,
-            wind_kmh=wind_kmh,
-            weathersit=weathersit,
-            preserve_diurnal_shape=True,
-        )
-        scenario_label = f"Hypothetical: {WEATHER_CATEGORY_LABELS[weathersit]} ({temp_c:.1f}°C)"
-    else:
-        wx_override = None
-        scenario_label = "Historical Baseline (UCI Dataset)"
+    scen_resolved = resolve_active_scenario_override(
+        mode=current_mode,
+        temp_c=temp_c,
+        humidity_pct=humidity_pct,
+        wind_kmh=wind_kmh,
+        weathersit=weathersit,
+        sync_defaults=sync_defs,
+        selected_date=selected_date,
+        live_weather=live_weather,
+    )
+    wx_override = scen_resolved["wx_override"]
+    scenario_label = scen_resolved["scenario_label"]
 
     if wx_override is not None:
         if is_snaive:
@@ -194,6 +216,12 @@ def render_forecast_planner_page(
         scenario_interval_df["upper_bound"] = np.round(np.maximum(scen_preds, np.clip(scen_preds + q_hi, 0.0, None)), 1)
     else:
         scenario_interval_df = base_interval_df
+
+    scen_hourly_sum_lo = float(scenario_interval_df["lower_bound"].sum())
+    scen_hourly_sum_hi = float(scenario_interval_df["upper_bound"].sum())
+    base_cal_lo = float(pi_info.get("daily_lower_sum", max(0.0, float(official_day_df["predicted_demand"].sum()) * 0.85)))
+    base_cal_hi = float(pi_info.get("daily_upper_sum", float(official_day_df["predicted_demand"].sum()) * 1.15))
+    scenario_active_for_model = bool(wx_override is not None and not is_snaive)
 
     buffer_pct = int(st.session_state.get("planner_buffer_pct", 10))
     base_total = float(official_day_df["predicted_demand"].sum())
@@ -382,18 +410,20 @@ def render_forecast_planner_page(
                     options=preset_options,
                     format_func=lambda k: preset_labels[k],
                     key="planner_wx_mode_select",
+                    on_change=_persist_wx_mode,
                 )
                 s1, s2 = st.columns(2, gap="medium")
                 with s1:
-                    st.slider("Temperature (°C)", min_value=-5.0, max_value=38.0, step=0.5, key="wx_slider_temp")
-                    st.slider("Wind Speed (km/h)", min_value=0.0, max_value=50.0, step=1.0, key="wx_slider_wind")
+                    st.slider("Temperature (°C)", min_value=-5.0, max_value=38.0, step=0.5, key="wx_slider_temp", on_change=_persist_wx_sliders)
+                    st.slider("Wind Speed (km/h)", min_value=0.0, max_value=50.0, step=1.0, key="wx_slider_wind", on_change=_persist_wx_sliders)
                 with s2:
-                    st.slider("Humidity (%)", min_value=20.0, max_value=100.0, step=2.0, key="wx_slider_hum")
+                    st.slider("Humidity (%)", min_value=20.0, max_value=100.0, step=2.0, key="wx_slider_hum", on_change=_persist_wx_sliders)
                     st.selectbox(
                         "Weather Condition",
                         options=[1, 2, 3, 4],
                         format_func=lambda k: WEATHER_CATEGORY_LABELS[k],
                         key="wx_slider_ws",
+                        on_change=_persist_wx_sliders,
                     )
                 if is_snaive:
                     st.markdown(
@@ -437,6 +467,16 @@ def render_forecast_planner_page(
             else ""
         )
 
+        ops_range_html = (
+            f"<strong>Summed Scenario Hourly Bounds (Uncalibrated 24h Sum):</strong> "
+            f"{scen_hourly_sum_lo:,.0f}–{scen_hourly_sum_hi:,.0f} "
+            f"<span style='color:#94A3B8; font-size:13.5px;'>"
+            f"(not a statistically calibrated daily confidence interval; calibrated baseline 80% daily range: {base_cal_lo:,.0f}–{base_cal_hi:,.0f})</span>"
+            if scenario_active_for_model
+            else f"<strong>Calibrated 80% Daily Range (Validation Daily Residuals):</strong> "
+            f"{base_cal_lo:,.0f}–{base_cal_hi:,.0f} "
+            f"<span style='color:#94A3B8; font-size:13.5px;'>(uncalibrated sum of 24 hourly bounds: {scen_hourly_sum_lo:,.0f}–{scen_hourly_sum_hi:,.0f})</span>"
+        )
         st.markdown(
             f"""
             <div class="cs-card" style="margin-bottom:0.8rem;">
@@ -448,7 +488,7 @@ def render_forecast_planner_page(
                     <strong>Suggested City-Wide Peak Capacity (+{buffer_pct}% buffer):</strong>
                     <span style="color:#BEF264; font-weight:700;">{buffer_info['suggested_planning_capacity']:,} bikes</span>
                     ({buffer_info['expected_peak_rounded']:,} peak + {buffer_info['additional_buffer']:,} reserve at {buffer_info['peak_hour_label']}) &bull;
-                    <strong>Expected 24h Range:</strong> {pi_info.get("daily_lower_sum", 0):,.0f}–{pi_info.get("daily_upper_sum", 0):,.0f}
+                    {ops_range_html}
                 </div>
                 <ul style="font-size:14.5px; color:#CBD5E1; margin:0.25rem 0 0.45rem 1.2rem; line-height:1.54;">
                     {reasons_html}
@@ -476,6 +516,14 @@ def render_forecast_planner_page(
 
     # ── 5. VALIDATION ──
     with tab_val:
+        val_interval_note = (
+            f"Active Scenario <strong>Summed Hourly Bounds</strong> from <code>scenario_interval_df</code>: "
+            f"<strong>{scen_hourly_sum_lo:,.0f}–{scen_hourly_sum_hi:,.0f}</strong> (uncalibrated 24h sum of shifted hourly intervals—not a statistically calibrated daily confidence interval; "
+            f"calibrated historical baseline 80% daily prediction interval is {base_cal_lo:,.0f}–{base_cal_hi:,.0f} from pre-test validation residuals)."
+            if scenario_active_for_model
+            else f"Calibrated Baseline 80% Daily Prediction Interval ({base_cal_lo:,.0f}–{base_cal_hi:,.0f}) is calibrated strictly from "
+            f"pre-test daily-total validation residuals (distinct from uncalibrated sum of 24 hourly bounds: {scen_hourly_sum_lo:,.0f}–{scen_hourly_sum_hi:,.0f})."
+        )
         st.markdown(
             f"""
             <div class="cs-card" style="margin-bottom:0.85rem;">
@@ -486,7 +534,7 @@ def render_forecast_planner_page(
                             <tr><td style="color:#94A3B8; width:235px;">Forecast Origin &amp; Leakage Cutoff</td><td>Every prediction for Day D uses strictly information available at or before <strong>11:00 PM on Day D-1</strong> (<code>mask_future_observations</code>); realized targets and realized Day-D weather are masked.</td></tr>
                             <tr><td style="color:#94A3B8;">Historical Data &amp; Missing Slots</td><td>UCI Capital Bikeshare (<code>17,379</code> observed hours, 2011–2012). <strong>The evaluation covers 28 days (672 expected hourly slots). The source dataset contains 670 observed hourly records, with two missing hourly timestamps</strong> preserved cleanly as blank without fabrication.</td></tr>
                             <tr><td style="color:#94A3B8;">Validation vs. Held-Out Test</td><td>Model selection (<code>HistGradientBoosting</code>, <code>Val RMSE 76.34</code>) was frozen strictly on pooled 2-fold pre-test validation (1,306 hrs) before evaluating the untouched 28-day December test set (<code>MAE 43.65, RMSE 74.28</code>).</td></tr>
-                            <tr><td style="color:#94A3B8;">Reliability &amp; Uncertainty Status</td><td><strong>{rel_label}</strong> &mdash; {unc.get("condition_category", "")}. Expected 80% range ({pi_info.get("daily_lower_sum", 0):,.0f}–{pi_info.get("daily_upper_sum", 0):,.0f}) is calibrated strictly from pre-test validation residuals.</td></tr>
+                            <tr><td style="color:#94A3B8;">Reliability &amp; Uncertainty Status</td><td><strong>{rel_label}</strong> &mdash; {unc.get("condition_category", "")}. {val_interval_note}</td></tr>
                         </tbody>
                     </table>
                 </div>

@@ -128,6 +128,22 @@ class BaselineExplainer:
                 }
             )
 
+        featured_snaive = [{**f, "prominent": True} for f in top_day_factors]
+        other_snaive = float(predicted_total - comp_day_total - sum(f["contribution"] for f in featured_snaive))
+        snaive_reconciled = comp_day_total + sum(f["contribution"] for f in featured_snaive) + other_snaive
+        driver_reconciliation = {
+            "is_additive": True,
+            "model_baseline": comp_day_total,
+            "model_baseline_label": f"Typical Comparable Historical Day ({comp_label})",
+            "featured_drivers": featured_snaive,
+            "other_factors": other_snaive,
+            "other_factors_label": "Other factors (remaining 21 hours vs. typical historical hour averages)",
+            "clipping_adjustment": 0.0,
+            "reconciled_total": float(snaive_reconciled),
+            "predicted_total": predicted_total,
+            "residual_diff": float(predicted_total - snaive_reconciled),
+        }
+
         return {
             "model_key": self.model.model_key,
             "model_name": self.model.display_name,
@@ -151,6 +167,7 @@ class BaselineExplainer:
             ),
             "top_day_factors": top_day_factors,
             "all_day_factors": top_day_factors,
+            "driver_reconciliation": driver_reconciliation,
             "day_narrative": day_narrative,
             "peak_hours": peak_explanations,
             "technical_details": {

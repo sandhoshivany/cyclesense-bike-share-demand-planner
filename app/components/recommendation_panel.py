@@ -30,16 +30,55 @@ def render_operator_summary_and_recommendations(
 
     c_left, c_right = st.columns([1.0, 1.05], gap="medium")
     with c_left:
-        factor_rows = ""
-        for f in top_factors:
-            contrib = float(f.get("contribution", 0.0))
-            badge_cls = "cs-badge-lime" if contrib >= 0 else "cs-badge-teal"
-            sign_lbl = f"+{contrib:,.0f}" if contrib >= 0 else f"{contrib:,.0f}"
-            factor_rows += (
+        recon = explanation.get("driver_reconciliation") or {}
+        featured = recon.get("featured_drivers", []) if recon else []
+        prominent_list = [d for d in featured if d.get("prominent", True)] or top_factors
+        secondary_list = [d for d in featured if not d.get("prominent", True)]
+
+        def _fmt_driver_row(label: str, val: float, prominent: bool = True) -> str:
+            b_cls = ("cs-badge-lime" if val >= 0 else "cs-badge-teal") if prominent else "cs-badge-neutral"
+            s_lbl = f"+{val:,.1f}" if val >= 0 else f"{val:,.1f}"
+            fw = "600" if prominent else "400"
+            col = "#E2E8F0" if prominent else "#CBD5E1"
+            return (
                 f'<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; '
-                f'padding:0.48rem 0; border-bottom:1px solid rgba(148,163,184,0.12); font-size:14.8px;">'
-                f'<span style="color:#E2E8F0;">{f.get("label", "Demand Driver")}</span>'
-                f'<span class="cs-badge {badge_cls}">{sign_lbl} rentals</span></div>'
+                f'padding:0.42rem 0; border-bottom:1px solid rgba(148,163,184,0.12); font-size:14.4px;">'
+                f'<span style="color:{col}; font-weight:{fw};">{label}</span>'
+                f'<span class="cs-badge {b_cls}">{s_lbl} rentals</span></div>'
+            )
+
+        factor_rows = "".join(_fmt_driver_row(str(f.get("label", "Demand Driver")), float(f.get("contribution", 0.0)), True) for f in prominent_list)
+
+        recon_html = ""
+        if recon:
+            sec_rows = "".join(_fmt_driver_row(str(f.get("label", "")), float(f.get("contribution", 0.0)), False) for f in secondary_list)
+            other_val = float(recon.get("other_factors", 0.0))
+            other_lbl = str(recon.get("other_factors_label", "Other factors"))
+            clip_val = float(recon.get("clipping_adjustment", 0.0))
+            clip_row = _fmt_driver_row("Non-negative overnight clipping adjustment", clip_val, False) if abs(clip_val) >= 0.01 else ""
+            base_v = float(recon.get("model_baseline", 0.0))
+            pred_v = float(recon.get("predicted_total", 0.0))
+            if recon.get("is_additive", True):
+                sum_all_drivers = sum(float(d.get("contribution", 0.0)) for d in featured) + other_val
+                eq_note = (
+                    f"<strong>Total Reconciliation:</strong> {recon.get('model_baseline_label', 'Baseline')} "
+                    f"(<strong>{base_v:,.1f}</strong>) + All Drivers (<strong>{sum_all_drivers:+,.1f}</strong>)"
+                    + (f" + Clipping (<strong>{clip_val:+,.1f}</strong>)" if abs(clip_val) >= 0.01 else "")
+                    + f" = <strong style='color:#BEF264;'>{pred_v:,.1f} rentals</strong>"
+                )
+            else:
+                eq_note = (
+                    f"<strong>Daily Reconciliation:</strong> {recon.get('model_baseline_label', 'Comparable Day')} "
+                    f"(<strong>{base_v:,.1f}</strong>) + Net Time-Series Shift (<strong>{pred_v - base_v:+,.1f}</strong>) "
+                    f"= <strong style='color:#BEF264;'>{pred_v:,.1f} rentals</strong> "
+                    f"(individual factor shifts above are marginal sensitivities, not additive SHAP pieces)."
+                )
+            recon_html = (
+                f"<div style='margin-top:0.55rem; padding-top:0.45rem; border-top:1px dashed rgba(148,163,184,0.22);'>"
+                f"<div style='font-size:12.5px; text-transform:uppercase; letter-spacing:0.05em; color:#94A3B8; font-weight:700; margin-bottom:0.25rem;'>"
+                f"Additional Drivers &amp; Total Reconciliation</div>"
+                f"{sec_rows}{_fmt_driver_row(other_lbl, other_val, False)}{clip_row}"
+                f"<div style='font-size:13.8px; color:#CBD5E1; margin-top:0.45rem;'>{eq_note}</div></div>"
             )
 
         with st.container(border=True):
@@ -50,7 +89,7 @@ def render_operator_summary_and_recommendations(
             )
             st.write(explanation.get("day_narrative", ""))
             if factor_rows:
-                st.markdown(factor_rows, unsafe_allow_html=True)
+                st.markdown(factor_rows + recon_html, unsafe_allow_html=True)
             st.caption(
                 f"Method: {explanation.get('explanation_method', 'Plain-Language Factor Breakdown')} "
                 f"(technical attribution and sanity checks appear in the Validation tab)."

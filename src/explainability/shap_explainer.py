@@ -218,15 +218,70 @@ class ShapModelExplainer:
         diff_total = predicted_total - comp_day_total
         pct_diff = (diff_total / comp_day_total * 100.0) if comp_day_total > 0 else 0.0
 
-        # Sum SHAP contributions across 24 hours (exclude Time of day for day-level total comparison,
-        # OR show full sum vs 24 * E[f(X)] and highlight non-clock drivers)
+        # Sum SHAP contributions across 24 hours across ALL mutually exclusive groups (zero double-counting)
         daily_shap_sums = shap_df.sum(axis=0)
         mean_features = X_day.mean(axis=0)
-        top_day_factors = self.aggregate_plain_contributions(daily_shap_sums, mean_features, top_k=5)
-        # Filter out pure "Time of day" for day-total summary when it cancels over 24h, keep top meaningful
-        non_clock_factors = [f for f in top_day_factors if f["label"] != "Time of day"][:3]
+        all_grouped_factors = self.aggregate_plain_contributions(
+            daily_shap_sums, mean_features, top_k=len(daily_shap_sums)
+        )
+        top_day_factors = all_grouped_factors[:5]
+        # Filter out pure "Time of day" for prominent top-3 summary, keeping top meaningful non-clock drivers
+        non_clock_factors = [f for f in all_grouped_factors if f["label"] != "Time of day"][:3]
         if not non_clock_factors:
             non_clock_factors = top_day_factors[:3]
+
+        # Build complete non-overlapping driver reconciliation (Top 3 + required core categories + Other factors)
+        essential_groups = [
+            {"Demand at the same hour yesterday"},
+            {"Weather conditions"},
+            {
+                "Recent demand at this same hour",
+                "Average hourly demand over the prior 7 days",
+                "Average demand at this same hour over the past 7 days",
+                "Average hourly demand over the prior 24 hours",
+                "Average demand before midnight (prior 3 hours)",
+                "Evening demand before midnight (prior 6 hours)",
+            },
+            {
+                "Public holiday status",
+                "Working-day commuter schedule",
+                "Weekend vs. weekday schedule",
+                "Time of year / season",
+                "Day of the week",
+            },
+        ]
+        featured_drivers: List[Dict[str, Any]] = []
+        used_labels = set()
+        for f in non_clock_factors:
+            used_labels.add(f["label"])
+            featured_drivers.append({**f, "prominent": True})
+        for cand_set in essential_groups:
+            if any(lbl in used_labels for lbl in cand_set):
+                continue
+            for item in all_grouped_factors:
+                if item["label"] in cand_set and item["label"] not in used_labels:
+                    used_labels.add(item["label"])
+                    featured_drivers.append({**item, "prominent": False})
+                    break
+
+        other_factors_val = float(
+            sum(item["contribution"] for item in all_grouped_factors if item["label"] not in used_labels)
+        )
+        model_baseline_daily = float(self.expected_hourly_value * 24.0)
+        featured_sum = float(sum(item["contribution"] for item in featured_drivers))
+        reconciled_total = model_baseline_daily + featured_sum + other_factors_val + float(clipping_adjustment)
+        driver_reconciliation = {
+            "is_additive": True,
+            "model_baseline": model_baseline_daily,
+            "model_baseline_label": "Model Expected Baseline (24 x E[f(X)])",
+            "featured_drivers": featured_drivers,
+            "other_factors": other_factors_val,
+            "other_factors_label": "Other factors (remaining calendar, time-of-day & growth effects)",
+            "clipping_adjustment": float(clipping_adjustment),
+            "reconciled_total": reconciled_total,
+            "predicted_total": predicted_total,
+            "residual_diff": float(predicted_total - reconciled_total),
+        }
 
         direction_word = "higher" if diff_total >= 0 else "lower"
         if non_clock_factors:
@@ -337,7 +392,8 @@ class ShapModelExplainer:
                 "output, from which each factor adds or subtracts expected rentals."
             ),
             "top_day_factors": non_clock_factors,
-            "all_day_factors": top_day_factors,
+            "all_day_factors": all_grouped_factors,
+            "driver_reconciliation": driver_reconciliation,
             "day_narrative": day_narrative,
             "peak_hours": peak_explanations,
             "technical_details": {

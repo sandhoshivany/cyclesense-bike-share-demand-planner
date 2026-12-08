@@ -257,3 +257,65 @@ def build_scenario_weather_frame(
     )
     norm_df = pd.DataFrame(norm_rows)
     return pd.concat([df, norm_df], axis=1)
+
+
+def resolve_active_scenario_override(
+    mode: str,
+    temp_c: float,
+    humidity_pct: float,
+    wind_kmh: float,
+    weathersit: int,
+    sync_defaults: tuple,
+    selected_date: str,
+    live_weather: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Shared deterministic resolver for Weather Scenario overrides across Overview and Planner."""
+    live_hourly_ready = (
+        mode == "live_dc"
+        and bool(live_weather.get("available"))
+        and live_weather.get("hourly_df") is not None
+        and not live_weather["hourly_df"].empty
+    )
+    sliders_modified = (
+        abs(float(temp_c) - float(sync_defaults[0])) > 0.25
+        or abs(float(humidity_pct) - float(sync_defaults[1])) > 1.5
+        or abs(float(wind_kmh) - float(sync_defaults[2])) > 1.5
+        or int(weathersit) != int(sync_defaults[3])
+    )
+    if live_hourly_ready and not sliders_modified:
+        wx_override = (
+            live_weather["hourly_df"]
+            .head(24)[["hr", "temp_c", "humidity_pct", "wind_kmh", "weathersit", "wx_temp", "wx_hum", "wx_windspeed", "wx_weathersit"]]
+            .sort_values("hr")
+            .reset_index(drop=True)
+        )
+        return {
+            "is_active": True,
+            "wx_override": wx_override,
+            "scenario_label": "Simulated Open-Meteo Profile (Hypothetical)",
+            "sliders_modified": sliders_modified,
+            "live_hourly_ready": live_hourly_ready,
+        }
+    if mode != "baseline" or sliders_modified:
+        wx_override = build_scenario_weather_frame(
+            target_date=selected_date,
+            temp_c=float(temp_c),
+            humidity_pct=float(humidity_pct),
+            wind_kmh=float(wind_kmh),
+            weathersit=int(weathersit),
+            preserve_diurnal_shape=True,
+        )
+        return {
+            "is_active": True,
+            "wx_override": wx_override,
+            "scenario_label": f"Hypothetical: {WEATHER_CATEGORY_LABELS.get(int(weathersit), 'Custom')} ({float(temp_c):.1f}°C)",
+            "sliders_modified": sliders_modified,
+            "live_hourly_ready": live_hourly_ready,
+        }
+    return {
+        "is_active": False,
+        "wx_override": None,
+        "scenario_label": "Historical Baseline (UCI Dataset)",
+        "sliders_modified": sliders_modified,
+        "live_hourly_ready": live_hourly_ready,
+    }

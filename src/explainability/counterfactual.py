@@ -187,6 +187,21 @@ class SarimaExplainer:
                 }
             )
 
+        featured_sarima = [{**f, "prominent": True} for f in top_day_factors]
+        other_sarima = float(predicted_total - comp_day_total - sum(f["contribution"] for f in featured_sarima))
+        driver_reconciliation = {
+            "is_additive": False,
+            "model_baseline": comp_day_total,
+            "model_baseline_label": f"Typical Comparable Historical Day ({comp_label})",
+            "featured_drivers": featured_sarima,
+            "other_factors": other_sarima,
+            "other_factors_label": "Remaining multi-day ARMA state & exogenous interaction offset",
+            "clipping_adjustment": 0.0,
+            "reconciled_total": predicted_total,
+            "predicted_total": predicted_total,
+            "residual_diff": 0.0,
+        }
+
         return {
             "model_key": self.model.model_key,
             "model_name": self.model.display_name,
@@ -210,6 +225,7 @@ class SarimaExplainer:
             ),
             "top_day_factors": top_day_factors,
             "all_day_factors": top_day_factors,
+            "driver_reconciliation": driver_reconciliation,
             "day_narrative": day_narrative,
             "peak_hours": peak_explanations,
             "technical_details": {

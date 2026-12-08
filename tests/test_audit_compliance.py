@@ -1,16 +1,23 @@
 """Audit compliance tests for rolling audit table, interactive counterfactuals, and model-switch parity."""
 
+import numpy as np
 import pandas as pd
+from streamlit.testing.v1 import AppTest
 
 from src.data.preprocessing import split_chronological
+from src.data.weather_api import WEATHER_SCENARIO_PRESETS, build_scenario_weather_frame
 from src.explainability.counterfactual import run_interactive_counterfactual_demo
 from src.explainability.explanation_generator import generate_explanation
 from src.forecasting.rolling_forecaster import (
     build_feature_leakage_audit_table,
     build_rolling_forecast_audit_table,
+    mask_future_observations,
 )
 from src.models.model_registry import load_saved_model
-from src.utils.config import FORECASTS_DIR, PROCESSED_HOUR_PARQUET
+from src.monitoring.performance_monitor import compute_pretest_prediction_intervals
+from src.utils.config import FORECASTS_DIR, PROCESSED_HOUR_PARQUET, PROJECT_ROOT
+
+APP_SCRIPT = str(PROJECT_ROOT / "app" / "streamlit_app.py")
 
 
 def test_rolling_28day_audit_table_and_feature_legitimacy():
@@ -96,3 +103,107 @@ def test_interactive_counterfactual_demo_reruns_model_and_validates_direction():
     )
     assert res_snaive_d7["validation_status"] == "PASS"
     assert res_snaive_d7["daily_delta"] < -100.0
+
+
+def test_complete_shap_reconciliation_and_lag24_visibility_multi_date():
+    """Verify exact daily driver reconciliation (zero double counting) and lag_24 visibility across dates/models."""
+    full_df = pd.read_parquet(PROCESSED_HOUR_PARQUET)
+    train_df, _, _, _ = split_chronological(full_df)
+    test_dates = ["2012-12-05", "2012-12-11", "2012-12-15", "2012-12-25"]
+
+    hgbm = load_saved_model("hist_gradient_boosting")
+    sarima = load_saved_model("sarima")
+    snaive = load_saved_model("seasonal_naive")
+
+    for dt_str in test_dates:
+        ts = pd.Timestamp(dt_str)
+        # HistGradientBoosting: exact additive reconciliation & zero overlapping feature groups
+        exp_h = generate_explanation(hgbm, full_df, ts, train_df)
+        recon_h = exp_h["driver_reconciliation"]
+        assert recon_h["is_additive"] is True
+        assert abs(recon_h["residual_diff"]) < 1e-6
+
+        featured = recon_h["featured_drivers"]
+        labels = [d["label"] for d in featured]
+        assert len(labels) == len(set(labels))
+        assert sum(1 for d in featured if d.get("prominent")) <= 3
+        assert "Demand at the same hour yesterday" in labels
+        assert "Weather conditions" in labels
+
+        recomputed_h = (
+            recon_h["model_baseline"]
+            + sum(d["contribution"] for d in featured)
+            + recon_h["other_factors"]
+            + recon_h["clipping_adjustment"]
+        )
+        assert np.isclose(recomputed_h, exp_h["predicted_total"], atol=1e-6)
+
+        # Seasonal Naive & SARIMA also populate coherent reconciliation payloads
+        exp_sn = generate_explanation(snaive, full_df, ts, train_df)
+        recon_sn = exp_sn["driver_reconciliation"]
+        assert recon_sn["is_additive"] is True
+        assert abs(recon_sn["residual_diff"]) < 1e-6
+
+        exp_sa = generate_explanation(sarima, full_df, ts, train_df)
+        recon_sa = exp_sa["driver_reconciliation"]
+        assert recon_sa["is_additive"] is False
+        assert np.isclose(recon_sa["reconciled_total"], exp_sa["predicted_total"], atol=1e-6)
+
+
+def test_scenario_interval_consistency_and_cross_page_sync_dec5():
+    """Verify Dec 5 Baseline (5,851) vs Cold preset (4,760), summed scenario hourly bounds, and Overview sync."""
+    full_df = pd.read_parquet(PROCESSED_HOUR_PARQUET)
+    _, _, _, sp = split_chronological(full_df)
+    hgbm = load_saved_model("hist_gradient_boosting")
+    t5 = pd.Timestamp("2012-12-05")
+    m5 = mask_future_observations(full_df, t5 - pd.Timedelta(hours=1))
+    base_df = hgbm.predict_day(m5, t5)
+    base_pi = compute_pretest_prediction_intervals(base_df, full_df, hgbm, sp)
+
+    cold = WEATHER_SCENARIO_PRESETS["cold"]
+    cold_wx = build_scenario_weather_frame("2012-12-05", cold["temp_c"], cold["humidity_pct"], cold["wind_kmh"], cold["weathersit"])
+    cold_df = hgbm.predict_day(m5, t5, weather_override=cold_wx)
+    assert round(float(base_df["predicted_demand"].sum())) == 5851
+    assert round(float(cold_df["predicted_demand"].sum())) == 4760
+
+    q_lo = float(base_pi["q_low_offset"])
+    q_hi = float(base_pi["q_high_offset"])
+    scen_preds = cold_df.sort_values("hr")["predicted_demand"].to_numpy(dtype=float)
+    exp_sum_lo = float(np.sum(np.round(np.clip(scen_preds + q_lo, 0.0, None), 1)))
+    exp_sum_hi = float(np.sum(np.round(np.maximum(scen_preds, np.clip(scen_preds + q_hi, 0.0, None)), 1)))
+
+    # End-to-end AppTest flow for Dec 5: Cold scenario -> Planner intervals -> Overview notice -> Reset -> Disappears
+    at = AppTest.from_file(APP_SCRIPT, default_timeout=90).run()
+    assert not at.exception
+    at.sidebar.selectbox[1].set_value("2012-12-05").run()
+    assert not at.exception
+    assert "Active Weather Scenario in Forecast Planner" not in "\n".join(m.value for m in at.markdown)
+
+    # Go to Forecast Planner, select Cold weather ('cold')
+    [b for b in at.sidebar.button if b.label == "02 · Forecast Planner"][0].click().run()
+    wx_sel = [sb for sb in at.selectbox if sb.label == "Weather Input Source / Scenario Preset"][0]
+    wx_sel.set_value("cold").run()
+    assert not at.exception
+
+    fp_md = "\n".join(m.value for m in at.markdown)
+    assert "5,851" in fp_md
+    assert "4,760" in fp_md
+    assert f"{exp_sum_lo:,.0f}–{exp_sum_hi:,.0f}" in fp_md
+    assert "not a statistically calibrated daily confidence interval" in fp_md.lower()
+    assert "Total Reconciliation:" in fp_md
+
+    # Switch back to Overview -> must display active scenario notice comparing 5,851 vs 4,760
+    [b for b in at.sidebar.button if b.label == "01 · Overview"][0].click().run()
+    assert not at.exception
+    ov_md = "\n".join(m.value for m in at.markdown)
+    assert "Active Weather Scenario in Forecast Planner" in ov_md
+    assert "5,851" in ov_md
+    assert "4,760" in ov_md
+
+    # Return to Planner, reset to 'baseline', then return to Overview -> notice must disappear
+    [b for b in at.sidebar.button if b.label == "02 · Forecast Planner"][0].click().run()
+    wx_sel = [sb for sb in at.selectbox if sb.label == "Weather Input Source / Scenario Preset"][0]
+    wx_sel.set_value("baseline").run()
+    [b for b in at.sidebar.button if b.label == "01 · Overview"][0].click().run()
+    assert not at.exception
+    assert "Active Weather Scenario in Forecast Planner" not in "\n".join(m.value for m in at.markdown)

@@ -157,6 +157,7 @@ def main() -> None:
             explanation=explanation,
             full_df=full_df,
             active_model_metrics=active_model_metrics,
+            active_model=active_model,
         )
     elif "Forecast Planner" in section:
         render_forecast_planner_page(

@@ -13,10 +13,13 @@ from app.components.sidebar import OPERATOR_MODEL_LABELS
 from src.data.holidays import DC_TIMEZONE, get_holiday_context
 from src.data.weather_api import (
     WEATHER_CATEGORY_LABELS,
+    WEATHER_SCENARIO_PRESETS,
     get_live_weather_for_target_date,
+    resolve_active_scenario_override,
     select_current_dc_weather_row,
 )
 from src.evaluation.metrics import compute_day_alignment_summary
+from src.forecasting.rolling_forecaster import mask_future_observations
 from src.utils.config import SEASON_MAP, TARGET_COLUMN
 from src.utils.formatting import format_hour_dual
 
@@ -114,6 +117,7 @@ def render_overview_page(
     explanation: Dict[str, Any],
     full_df: Optional[pd.DataFrame] = None,
     active_model_metrics: Optional[Dict[str, Any]] = None,
+    active_model: Optional[Any] = None,
 ) -> None:
     """Render Overview with clear weather data boundaries, dual timestamps, and balanced layout."""
     day_sorted = day_df.sort_values("hr").copy()
@@ -179,6 +183,55 @@ def render_overview_page(
         """,
         unsafe_allow_html=True,
     )
+
+    # Cross-page active Weather Scenario notice (shows baseline on Overview vs active scenario in Planner)
+    persisted_mode = str(st.session_state.get("_persisted_wx_mode", "baseline"))
+    if persisted_mode in WEATHER_SCENARIO_PRESETS or persisted_mode == "live_dc" or "_persisted_wx_temp" in st.session_state:
+        t_day = pd.Timestamp(selected_date).normalize()
+        origin = t_day - pd.Timedelta(hours=1)
+        masked_ov = mask_future_observations(full_df, origin) if full_df is not None else None
+        if masked_ov is not None:
+            d1_s = masked_ov.loc[(masked_ov.index >= t_day - pd.Timedelta(days=1)) & (masked_ov.index <= origin)]
+            def_t = round(float(d1_s["temp"].mean() * 41.0), 1) if not d1_s.empty else 15.0
+            def_h = round(float(d1_s["hum"].mean() * 100.0), 0) if not d1_s.empty else 62.0
+            def_w = round(float(d1_s["windspeed"].mean() * 67.0), 0) if not d1_s.empty else 12.0
+            def_ws = max(1, min(4, int(round(float(d1_s["weathersit"].mean()))))) if not d1_s.empty else 1
+            if persisted_mode in WEATHER_SCENARIO_PRESETS:
+                p = WEATHER_SCENARIO_PRESETS[persisted_mode]
+                s_defs = (float(p["temp_c"]), float(p["humidity_pct"]), float(p["wind_kmh"]), int(p["weathersit"]))
+            else:
+                s_defs = st.session_state.get("_wx_sync_defaults", (def_t, def_h, def_w, def_ws))
+            cur_t = float(st.session_state.get("_persisted_wx_temp", s_defs[0]))
+            cur_h = float(st.session_state.get("_persisted_wx_hum", s_defs[1]))
+            cur_w = float(st.session_state.get("_persisted_wx_wind", s_defs[2]))
+            cur_ws = int(st.session_state.get("_persisted_wx_ws", s_defs[3]))
+            sc_state = resolve_active_scenario_override(
+                mode=persisted_mode,
+                temp_c=cur_t,
+                humidity_pct=cur_h,
+                wind_kmh=cur_w,
+                weathersit=cur_ws,
+                sync_defaults=s_defs,
+                selected_date=selected_date,
+                live_weather=live_weather,
+            )
+            if sc_state["is_active"] and sc_state["wx_override"] is not None:
+                scen_tot_str = ""
+                if active_model is not None and active_model.model_key != "seasonal_naive":
+                    scen_df_ov = active_model.predict_day(masked_ov, t_day, weather_override=sc_state["wx_override"])
+                    scen_tot = float(scen_df_ov["predicted_demand"].sum())
+                    scen_tot_str = f" ({scen_tot:,.0f} rentals, {scen_tot - pred_total:+,.0f} vs. baseline)"
+                st.markdown(
+                    f"""
+                    <div class="cs-notice cs-notice-warn" style="margin-top:0.1rem;">
+                        <strong>Active Weather Scenario in Forecast Planner ({sc_state['scenario_label']}):</strong>
+                        Overview displays the untouched <strong>Historical Baseline ({pred_total:,.0f} rentals)</strong>,
+                        while <strong>02 &middot; Forecast Planner</strong> currently displays the hypothetical scenario forecast{scen_tot_str}.
+                        Reset to Historical Baseline in <em>Weather Scenario</em> to clear.
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     k1, k2, k3, k4 = st.columns(4, gap="medium")
     with k1:

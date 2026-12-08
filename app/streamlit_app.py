@@ -1,5 +1,6 @@
 """CycleSense AI — 3-Section Executive Bike-Share Demand & Weather Intelligence Dashboard."""
 
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -11,6 +12,11 @@ if str(ROOT_DIR) not in sys.path:
 import numpy as np
 import pandas as pd
 import streamlit as st
+
+import src.data.weather_api as _weather_api_mod
+
+if not hasattr(_weather_api_mod, "resolve_active_scenario_override"):
+    importlib.reload(_weather_api_mod)
 
 from app.components.dashboard import render_overview_page
 from app.components.forecast_planner import render_forecast_planner_page

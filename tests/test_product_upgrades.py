@@ -8,7 +8,9 @@ from src.data.preprocessing import split_chronological
 from src.decision_support.weather_scenario import evaluate_weather_what_if
 from src.evaluation.metrics import compute_day_alignment_summary, compute_peak_alignment_summary
 from src.models.model_registry import load_saved_model
-from src.utils.config import FORECASTS_DIR, PROCESSED_HOUR_PARQUET
+from src.utils.config import FORECASTS_DIR, PROCESSED_HOUR_PARQUET, PROJECT_ROOT
+
+APP_SCRIPT = str(PROJECT_ROOT / "app" / "streamlit_app.py")
 
 
 def test_day_alignment_and_peak_match_with_and_without_actuals():
@@ -189,7 +191,7 @@ def test_weather_override_genuinely_moves_models_and_handles_offline(monkeypatch
 
 def test_elevated_ui_three_sections_weather_scenario_and_three_models():
     """Verify 01 · Title sidebar, scenario explanation parity, tuning table, and MAE/MSE/RMSE comparison."""
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=90).run()
+    at = AppTest.from_file(APP_SCRIPT, default_timeout=90).run()
     assert not at.exception
     nav_labels = [b.label for b in at.sidebar.button]
     assert nav_labels == ["01 · Overview", "02 · Forecast Planner", "03 · Model Performance & Insights"]

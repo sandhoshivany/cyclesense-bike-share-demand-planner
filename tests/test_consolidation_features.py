@@ -15,8 +15,10 @@ from src.planning.availability import (
     build_selected_day_export_csv,
     compute_peak_bike_requirement,
 )
-from src.utils.config import FORECASTS_DIR, PROCESSED_HOUR_PARQUET
+from src.utils.config import FORECASTS_DIR, PROCESSED_HOUR_PARQUET, PROJECT_ROOT
 from src.utils.formatting import format_hour_dual
+
+APP_SCRIPT = str(PROJECT_ROOT / "app" / "streamlit_app.py")
 
 
 def test_holiday_calendar_matches_all_21_uci_holidays_and_multiyear_dates():
@@ -198,7 +200,7 @@ def test_selected_day_csv_export_strict_24_hours_and_blank_unobserved_actuals():
 
 def test_consolidated_three_page_navigation_and_controls_end_to_end():
     """Verify Overview Insights, Forecast Planner Holiday/Buffer/CSV, and Performance & Insights tabs."""
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=90).run()
+    at = AppTest.from_file(APP_SCRIPT, default_timeout=90).run()
     assert not at.exception
 
     # Sidebar must contain strictly 3 navigation pages
@@ -250,7 +252,7 @@ def test_global_date_persistence_dual_time_format_and_no_bottom_nav():
     assert format_hour_dual(17) == "5:00 PM (17:00)"
     assert format_hour_dual(20) == "8:00 PM (20:00)"
 
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=90).run()
+    at = AppTest.from_file(APP_SCRIPT, default_timeout=90).run()
     assert not at.exception
 
     # Overview must NOT have bottom navigation buttons
@@ -329,7 +331,7 @@ def test_csv_structured_columns_untruncated_quoting_and_planner_sections():
     assert parsed.loc[parsed["hour"] == 14, "actual_rentals"].iloc[0] == 126.0
 
     # Verify redesigned 6-tab Forecast Planner sections & Weather Boundary labels in UI
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=90).run()
+    at = AppTest.from_file(APP_SCRIPT, default_timeout=90).run()
     assert at.sidebar.selectbox[1].label == "Evaluation Date (28-Day Window)"
     [b for b in at.sidebar.button if b.label == "02 · Forecast Planner"][0].click().run()
     assert not at.exception

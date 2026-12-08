@@ -18,6 +18,9 @@ from src.decision_support.scenario_lab import SCENARIO_PRESETS, run_what_if_scen
 from src.explainability.explanation_generator import generate_explanation
 from src.explainability.uncertainty import assess_retrospective_weather_context
 from src.models.model_registry import load_saved_model
+from src.utils.config import PROJECT_ROOT
+
+APP_SCRIPT = str(PROJECT_ROOT / "app" / "streamlit_app.py")
 from src.monitoring.anomaly_detector import detect_historical_anomalies
 from src.monitoring.performance_monitor import (
     build_performance_monitor_summary,
@@ -190,7 +193,7 @@ def test_daily_operations_briefing_and_pdf_export():
 
 
 def test_streamlit_three_sections_render_without_errors():
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=90)
+    at = AppTest.from_file(APP_SCRIPT, default_timeout=90)
     at.run()
     assert not at.exception
     assert len(at.error) == 0

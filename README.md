@@ -120,21 +120,53 @@ streamlit run app/streamlit_app.py
 
 *(Optional)* Re-run the full training, validation selection, and 28-day evaluation pipeline (~30s on CPU):
 ```bash
-python -m src.run_pipeline
+## 8. Execution & Project Links
 
----
-##
-- **Demo video:** https://youtu.be/Bs0jKLKfyys
-- **Live Cloud URL:**https://cyclesense-bike-share-demand-planner-xbjjmf5yvuv2x3czmjkfjp.streamlit.app/
+### Run the Project Locally
+
+Execute the following command from the project root directory to run the forecasting pipeline:
+
+```bash
+python -m src.run_pipeline
+```
+
+### Project Resources
+
+- **Demo Video:** [Watch CycleSense AI Demonstration](https://youtu.be/Bs0jKLKfyys)
+- **Live Cloud Application:** [Launch CycleSense AI](https://cyclesense-bike-share-demand-planner-xbjjmf5yvuv2x3czmjkfjp.streamlit.app/)
+- **GitHub Repository:** [CycleSense AI Source Code](https://github.com/sandhoshivany/cyclesense-ai)
 
 ---
 
 ## 9. Limitations & Future Improvements
-- **Known Limitations:** Realized Day-D weather forecasts are not archived in UCI `hour.csv` (backtests rely on causal `<= D-1 23:00` proxies); UCI data reports city-wide hourly trip starts without station/dock inventory; rare public holidays (`21` across 2 years) carry wider prediction uncertainty.
-- **Future Improvements:** Station-level demand disaggregation with GBFS dock feeds, multi-city transfer learning, and automated scheduled retraining pipelines.
+
+### Known Limitations
+
+- **Weather Data Availability:** Actual Day-D weather forecasts are not archived in the UCI `hour.csv` dataset. Therefore, historical backtesting relies on causal weather proxies using information available up to D-1 at 23:00.
+- **City-Wide Dataset:** The UCI dataset provides city-wide hourly trip-start counts rather than station-level demand or real-time bicycle and dock inventory.
+- **Limited Holiday Observations:** Only 21 public-holiday observations are available across the two-year dataset, resulting in greater prediction uncertainty for rare holiday conditions.
+
+### Future Improvements
+
+- **Station-Level Demand Forecasting:** Incorporate GBFS (General Bikeshare Feed Specification) dock and availability feeds for station-level demand disaggregation.
+- **Multi-City Transfer Learning:** Extend the forecasting framework to multiple cities and geographical environments.
+- **Automated Model Retraining:** Implement scheduled retraining pipelines to adapt models to changing demand patterns.
+- **Real-Time Data Integration:** Integrate live weather conditions and bike availability feeds to improve operational decision-making.
 
 ---
 
 ## 10. Dataset Acknowledgement & Author
-- **Dataset:** Fanaee-T, Hadi, and Joao Gama. *Bike Sharing Dataset*, UCI Machine Learning Repository (Capital Bikeshare, Washington, D.C., 2011–2012).
-- **Author:** Sandho Shivany — *CycleSense AI*
+
+### Dataset Acknowledgement
+
+Fanaee-T, Hadi, and João Gama. *Bike Sharing Dataset*. UCI Machine Learning Repository. Capital Bikeshare, Washington, D.C., 2011–2012.
+
+**Dataset Source:** [UCI Machine Learning Repository – Bike Sharing Dataset](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset)
+
+### Author
+
+**SandhoShivany**
+
+Project: **CycleSense AI – Bike Sharing Demand Forecasting & Intelligent Decision Support**
+
+Developed using Python, Machine Learning, Time-Series Forecasting, Explainable AI, and Streamlit.

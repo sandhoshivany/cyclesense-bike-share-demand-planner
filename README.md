@@ -121,9 +121,9 @@ streamlit run app/streamlit_app.py
 *(Optional)* Re-run the full training, validation selection, and 28-day evaluation pipeline (~30s on CPU):
 ```bash
 python -m src.run_pipeline
-```
 
-- 
+
+- **Demo video:** https://youtu.be/Bs0jKLKfyys
 - **Live Cloud URL:**https://cyclesense-bike-share-demand-planner-xbjjmf5yvuv2x3czmjkfjp.streamlit.app/
 
 ---

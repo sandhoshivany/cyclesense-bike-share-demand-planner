@@ -123,7 +123,7 @@ streamlit run app/streamlit_app.py
 python -m src.run_pipeline
 ```
 
-- **Demo Walkthrough Checklist:** [docs/demo_script.md](docs/demo_script.md)
+- 
 - **Live Cloud URL:**https://cyclesense-bike-share-demand-planner-xbjjmf5yvuv2x3czmjkfjp.streamlit.app/
 
 ---

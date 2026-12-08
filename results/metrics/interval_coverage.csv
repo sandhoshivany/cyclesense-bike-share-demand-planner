@@ -1,0 +1,4 @@
+model_key,model_name,nominal_pct,hourly_obs_count,hourly_coverage_pct,mean_hourly_width,daily_total_days,daily_coverage_all_days_pct,complete_24h_days,daily_coverage_complete_24h_pct,mean_daily_width
+seasonal_naive,Seasonal-Naive Baseline (t - 168h),80,670,84.92537313432837,205.6064179104478,28,71.42857142857143,26,76.92307692307693,3903.282291666667
+hist_gradient_boosting,HistGradientBoosting Regressor,80,670,81.64179104477613,127.60162173701805,28,75.0,26,76.92307692307693,1957.5765363321404
+sarima,SARIMA (Statsmodels),80,670,78.35820895522389,188.41507898126704,28,67.85714285714286,26,69.23076923076923,2406.7004013594023

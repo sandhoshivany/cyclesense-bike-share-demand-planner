@@ -1,0 +1,9 @@
+{
+  "model_key": "hist_gradient_boosting",
+  "overall_hourly_bias": 8.891134229274023,
+  "early_dec_bias": -12.808908440519204,
+  "late_dec_bias": 30.721117274335466,
+  "adverse_weather_bias": 98.19525737470818,
+  "holiday_bias": 20.64362143731153,
+  "explanation": "HistGradientBoosting positive bias concentrates sharply in late December (Dec 18-31, school/winter break slowdown), adverse weather hours (rain/snow unavailable at D-1 23:00), and Christmas Day\u2014when calendar patterns learned on warmer 2012 months overpredict without day-ahead weather alerts. No unvalidated bias correction is applied."
+}

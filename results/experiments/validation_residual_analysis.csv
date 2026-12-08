@@ -1,0 +1,13 @@
+segment,hours,mae,rmse,bias_pred_minus_actual,p95_abs_error
+All Validation Hours,1306,46.04,76.34,8.97,167.15
+"Peak Rush Hours (07-09, 17-19)",327,74.9,112.2,16.17,244.06
+Off-Peak Hours,979,36.4,59.75,6.57,129.21
+Weekends (Sat-Sun),384,47.36,78.76,12.85,190.17
+Weekdays (Mon-Fri),922,45.49,75.32,7.35,154.18
+Holidays,48,66.78,95.62,31.31,216.06
+Non-Holidays,1258,45.25,75.51,8.12,162.37
+Adverse Weather (Post-Hoc >=3),57,115.6,169.39,113.05,419.7
+Clear/Cloudy Weather (1-2),1249,42.86,69.17,4.22,150.99
+Sudden Demand Jump Days (>1 std),169,72.59,116.79,39.13,254.6
+Fold1_OctNov (incl. Sandy),636,45.05,75.44,11.95,157.04
+Fold2_NovDec (Pre-Test 28d),670,46.97,77.19,6.14,173.53

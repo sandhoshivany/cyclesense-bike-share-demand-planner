@@ -1,0 +1,615 @@
+{
+  "dataset": {
+    "start": "2011-01-01 00:00:00",
+    "end": "2012-12-31 23:00:00",
+    "calendar_days": 731,
+    "expected_hourly_rows": 17544,
+    "observed_unique_hours": 17379,
+    "missing_hourly_timestamps": 165
+  },
+  "split": {
+    "train_start": "2011-01-01 00:00:00",
+    "train_end": "2012-11-05 23:00:00",
+    "val_start": "2012-11-06 00:00:00",
+    "val_end": "2012-12-03 23:00:00",
+    "test_start": "2012-12-04 00:00:00",
+    "test_end": "2012-12-31 23:00:00",
+    "train_rows": 16200,
+    "val_rows": 672,
+    "test_rows": 672,
+    "pre_test_rows": 16872,
+    "test_days": 28,
+    "val_days": 28
+  },
+  "selection_frozen": {
+    "selection_criterion": "val_rmse",
+    "selected_model_key": "hist_gradient_boosting",
+    "selected_model_name": "HistGradientBoosting Regressor",
+    "val_rmse": 76.34298209132436,
+    "val_mse": 5828.250914596271,
+    "val_mae": 46.03745775470504,
+    "mae": 43.65160400008039,
+    "mse": 5517.955462128594,
+    "rmse": 74.28294193237498,
+    "total_runtime_sec": 4.182069100032095,
+    "simplicity_rubric_scores": {
+      "seasonal_naive": 1.0,
+      "hist_gradient_boosting": 0.85,
+      "sarima": 0.65
+    },
+    "scored_candidates": [
+      {
+        "model_key": "hist_gradient_boosting",
+        "model_name": "HistGradientBoosting Regressor",
+        "val_rmse": 76.34298209132436,
+        "val_mse": 5828.250914596271,
+        "val_mae": 46.03745775470504,
+        "runtime_sec": 4.182069100032095,
+        "simplicity_rubric": 0.85
+      },
+      {
+        "model_key": "sarima",
+        "model_name": "SARIMA (Statsmodels)",
+        "val_rmse": 100.09851083710444,
+        "val_mse": 10019.711871805916,
+        "val_mae": 67.55837188527947,
+        "runtime_sec": 14.420770199969411,
+        "simplicity_rubric": 0.65
+      },
+      {
+        "model_key": "seasonal_naive",
+        "model_name": "Seasonal-Naive Baseline (t - 168h)",
+        "val_rmse": 120.2685038438798,
+        "val_mse": 14464.513016845329,
+        "val_mae": 74.11485451761102,
+        "runtime_sec": 0.3123164001153782,
+        "simplicity_rubric": 1.0
+      }
+    ],
+    "rationale": "Selected HistGradientBoosting Regressor strictly by lowest pre-test val_rmse (76.34), frozen prior to evaluating the held-out 28-day test set.",
+    "test_total_runtime_sec": 3.5298704000306316,
+    "total_evaluation_pipeline_runtime_sec": 29.15484450000804,
+    "under_10_min_cpu_limit": true,
+    "split_info": {
+      "train_start": "2011-01-01 00:00:00",
+      "train_end": "2012-11-05 23:00:00",
+      "val_start": "2012-11-06 00:00:00",
+      "val_end": "2012-12-03 23:00:00",
+      "test_start": "2012-12-04 00:00:00",
+      "test_end": "2012-12-31 23:00:00",
+      "train_rows": 16200,
+      "val_rows": 672,
+      "test_rows": 672,
+      "pre_test_rows": 16872,
+      "test_days": 28,
+      "val_days": 28
+    }
+  },
+  "bias_investigation": {
+    "model_key": "hist_gradient_boosting",
+    "overall_hourly_bias": 8.891134229274023,
+    "early_dec_bias": -12.808908440519204,
+    "late_dec_bias": 30.721117274335466,
+    "adverse_weather_bias": 98.19525737470818,
+    "holiday_bias": 20.64362143731153,
+    "explanation": "HistGradientBoosting positive bias concentrates sharply in late December (Dec 18-31, school/winter break slowdown), adverse weather hours (rain/snow unavailable at D-1 23:00), and Christmas Day\u2014when calendar patterns learned on warmer 2012 months overpredict without day-ahead weather alerts. No unvalidated bias correction is applied."
+  },
+  "validation_leaderboard": [
+    {
+      "model_key": "hist_gradient_boosting",
+      "model_name": "HistGradientBoosting Regressor",
+      "fold1_val_rmse": 75.4408493316979,
+      "fold2_val_rmse": 77.1895811429488,
+      "val_mae": 46.03745775470504,
+      "val_mse": 5828.250914596271,
+      "val_rmse": 76.34298209132436,
+      "val_bias": 8.96932357995791,
+      "val_daily_total_mae": 724.9606764022926,
+      "val_train_runtime_sec": 1.945734100008849,
+      "val_forecast_runtime_sec": 2.236335000023246,
+      "val_total_runtime_sec": 4.182069100032095,
+      "main_configuration": "max_iter=100, max_depth=8, lr=0.1, window=28d, lags=lag_24, short_roll=True, weather=True",
+      "evaluated_hours": 1306,
+      "selection_status": "Selected (Lowest Val RMSE)"
+    },
+    {
+      "model_key": "sarima",
+      "model_name": "SARIMA (Statsmodels)",
+      "fold1_val_rmse": 104.79398614555998,
+      "fold2_val_rmse": 95.42780284225432,
+      "val_mae": 67.55837188527947,
+      "val_mse": 10019.711871805916,
+      "val_rmse": 100.09851083710444,
+      "val_bias": -5.384887031293783,
+      "val_daily_total_mae": 814.243565682839,
+      "val_train_runtime_sec": 12.497340100002477,
+      "val_forecast_runtime_sec": 1.923430099966936,
+      "val_total_runtime_sec": 14.420770199969413,
+      "main_configuration": "SARIMAX(2, 0, 1) + 24h Fourier + causal weather exog (120d fit)",
+      "evaluated_hours": 1306,
+      "selection_status": "Evaluated"
+    },
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "Seasonal-Naive Baseline (t - 168h)",
+      "fold1_val_rmse": 112.87251393725457,
+      "fold2_val_rmse": 126.8909744740936,
+      "val_mae": 74.11485451761102,
+      "val_mse": 14464.513016845329,
+      "val_rmse": 120.2685038438798,
+      "val_bias": 6.39969372128637,
+      "val_daily_total_mae": 1268.571428571429,
+      "val_train_runtime_sec": 0.0141505000647157,
+      "val_forecast_runtime_sec": 0.2981659000506624,
+      "val_total_runtime_sec": 0.3123164001153782,
+      "main_configuration": "Same hour 7 days earlier (lag 168h)",
+      "evaluated_hours": 1306,
+      "selection_status": "Evaluated"
+    }
+  ],
+  "test_comparison": [
+    {
+      "model_key": "hist_gradient_boosting",
+      "model_name": "HistGradientBoosting Regressor",
+      "val_mae": 46.03745775470504,
+      "val_mse": 5828.250914596271,
+      "val_rmse": 76.34298209132436,
+      "mae": 43.65160400008039,
+      "mse": 5517.955462128594,
+      "rmse": 74.28294193237498,
+      "bias": 8.891134229274023,
+      "daily_total_mae": 745.4536764883612,
+      "train_runtime_sec": 2.2668967000208795,
+      "forecast_runtime_sec": 1.262973700009752,
+      "total_runtime_sec": 3.529870400030632,
+      "training_complexity": "Medium (Tree Ensemble)",
+      "main_configuration": "max_iter=100, max_depth=8, lr=0.1, window=28d, lags=lag_24, short_roll=True, weather=True",
+      "evaluated_hours": 670,
+      "evaluated_days": 28,
+      "selection_status": "Selected"
+    },
+    {
+      "model_key": "sarima",
+      "model_name": "SARIMA (Statsmodels)",
+      "val_mae": 67.55837188527947,
+      "val_mse": 10019.711871805916,
+      "val_rmse": 100.09851083710444,
+      "mae": 69.44531645984932,
+      "mse": 12063.363926260516,
+      "rmse": 109.83334614888376,
+      "bias": 31.37272353101472,
+      "daily_total_mae": 935.5422771606638,
+      "train_runtime_sec": 4.820106900006067,
+      "forecast_runtime_sec": 1.3329573000082746,
+      "total_runtime_sec": 6.153064200014342,
+      "training_complexity": "High (State-Space Time Series)",
+      "main_configuration": "SARIMAX(2, 0, 1) + 24h Fourier + causal weather exog (120d fit)",
+      "evaluated_hours": 670,
+      "evaluated_days": 28,
+      "selection_status": "Evaluated"
+    },
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "Seasonal-Naive Baseline (t - 168h)",
+      "val_mae": 74.11485451761102,
+      "val_mse": 14464.513016845329,
+      "val_rmse": 120.2685038438798,
+      "mae": 62.87761194029851,
+      "mse": 12140.411940298509,
+      "rmse": 110.18353751944302,
+      "bias": 35.45671641791045,
+      "daily_total_mae": 1329.857142857143,
+      "train_runtime_sec": 0.0059018000029027,
+      "forecast_runtime_sec": 0.2696927000069991,
+      "total_runtime_sec": 0.2755945000099018,
+      "training_complexity": "Minimal (No ML)",
+      "main_configuration": "Same hour 7 days earlier (lag 168h)",
+      "evaluated_hours": 670,
+      "evaluated_days": 28,
+      "selection_status": "Baseline Reference"
+    }
+  ],
+  "interval_coverage": [
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "Seasonal-Naive Baseline (t - 168h)",
+      "nominal_pct": 80,
+      "hourly_obs_count": 670,
+      "hourly_coverage_pct": 84.92537313432837,
+      "mean_hourly_width": 205.6064179104478,
+      "daily_total_days": 28,
+      "daily_coverage_all_days_pct": 71.42857142857143,
+      "complete_24h_days": 26,
+      "daily_coverage_complete_24h_pct": 76.92307692307693,
+      "mean_daily_width": 3903.282291666667
+    },
+    {
+      "model_key": "hist_gradient_boosting",
+      "model_name": "HistGradientBoosting Regressor",
+      "nominal_pct": 80,
+      "hourly_obs_count": 670,
+      "hourly_coverage_pct": 81.64179104477613,
+      "mean_hourly_width": 127.60162173701804,
+      "daily_total_days": 28,
+      "daily_coverage_all_days_pct": 75.0,
+      "complete_24h_days": 26,
+      "daily_coverage_complete_24h_pct": 76.92307692307693,
+      "mean_daily_width": 1957.5765363321404
+    },
+    {
+      "model_key": "sarima",
+      "model_name": "SARIMA (Statsmodels)",
+      "nominal_pct": 80,
+      "hourly_obs_count": 670,
+      "hourly_coverage_pct": 78.35820895522389,
+      "mean_hourly_width": 188.41507898126704,
+      "daily_total_days": 28,
+      "daily_coverage_all_days_pct": 67.85714285714286,
+      "complete_24h_days": 26,
+      "daily_coverage_complete_24h_pct": 69.23076923076923,
+      "mean_daily_width": 2406.7004013594023
+    }
+  ],
+  "explanation_validation": [
+    {
+      "model_key": "hist_gradient_boosting",
+      "model_name": "HistGradientBoosting Regressor",
+      "forecast_date": "2012-12-11",
+      "overall_status": "PASS",
+      "overall_passed": true,
+      "explanation_faithfulness": "High",
+      "explanation_confidence": "High",
+      "prediction_uncertainty": "Use caution",
+      "checks": [
+        {
+          "check_name": "Forecast Origin Isolation (No Future Data)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated strictly from origin 2012-12-10 23:00:00."
+        },
+        {
+          "check_name": "TreeSHAP Additivity & Clipping Check",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Baseline (4587.4) + Sum(SHAP) (-45.3) = 4542.1 vs. Predicted Total 4542.1 (diff=0.0000; zero clipping needed)."
+        },
+        {
+          "check_name": "TreeSHAP vs. Permutation Importance Consistency",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Local-day mean |SHAP| vs. training permutation importance: Spearman rho=0.67, Top-3 feature overlap=1/3 (same_hour_7d_mean, same_hour_window_mean, wx_hum)."
+        },
+        {
+          "check_name": "Counterfactual Check (Recent multi-week average at this same hour)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "What-if check matches explanation: forecast moved by -278.9 rentals (expected decrease (< 0) when removing a +265.2 rental factor impact). Combined calendar and yesterday effects make exact 1-to-1 size matching approximate."
+        },
+        {
+          "check_name": "Explanation Stability Under +/-5% Prior-Demand Jitter",
+          "status": "PASS",
+          "passed": true,
+          "top2_overlap": 1.0,
+          "detail": "Top-3 daily explanation drivers retained 100% overlap under +/-5% prior-day demand perturbation (SHAP daily factor ranking stability)."
+        }
+      ],
+      "counterfactual": {
+        "status": "PASS",
+        "passed": true,
+        "model_key": "hist_gradient_boosting",
+        "peak_hr": 8,
+        "factor_tested": "Recent multi-week average at this same hour",
+        "raw_feature": "same_hour_window_mean",
+        "perturbation_scope": "Single factor what-if check",
+        "perturbation": "Adjust 'Recent multi-week average at this same hour' from 524.2 to historical average (179.1)",
+        "expected_direction": "decrease (< 0)",
+        "actual_prediction_delta": -278.86449813581373,
+        "stated_contribution": 265.25,
+        "notes": "What-if check matches explanation: forecast moved by -278.9 rentals (expected decrease (< 0) when removing a +265.2 rental factor impact). Combined calendar and yesterday effects make exact 1-to-1 size matching approximate."
+      },
+      "stability": {
+        "check_name": "Explanation Stability Under +/-5% Prior-Demand Jitter",
+        "status": "PASS",
+        "passed": true,
+        "top2_overlap": 1.0,
+        "detail": "Top-3 daily explanation drivers retained 100% overlap under +/-5% prior-day demand perturbation (SHAP daily factor ranking stability)."
+      }
+    },
+    {
+      "model_key": "hist_gradient_boosting",
+      "model_name": "HistGradientBoosting Regressor",
+      "forecast_date": "2012-12-25",
+      "overall_status": "PASS",
+      "overall_passed": true,
+      "explanation_faithfulness": "High",
+      "explanation_confidence": "High",
+      "prediction_uncertainty": "Lower reliability",
+      "checks": [
+        {
+          "check_name": "Forecast Origin Isolation (No Future Data)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated strictly from origin 2012-12-24 23:00:00."
+        },
+        {
+          "check_name": "TreeSHAP Additivity & Clipping Check",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Unclipped TreeSHAP is exact: Baseline (4587.4) + Sum(SHAP) (-3103.2) = 1484.2 vs. Raw Output 1484.2 (diff=0.0000). However, clipping negative night-hour predictions at 0 added +3.57 rentals, so final clipped total (1487.8) differs from additive SHAP sum by 3.57."
+        },
+        {
+          "check_name": "TreeSHAP vs. Permutation Importance Consistency",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Local-day mean |SHAP| vs. training permutation importance: Spearman rho=0.75, Top-3 feature overlap=2/3 (holiday, same_hour_window_mean, wx_temp)."
+        },
+        {
+          "check_name": "Counterfactual Check (Recent multi-week average at this same hour)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "What-if check matches explanation: forecast moved by -89.8 rentals (expected decrease (< 0) when removing a +274.3 rental factor impact). Combined calendar and yesterday effects make exact 1-to-1 size matching approximate."
+        },
+        {
+          "check_name": "Explanation Stability Under +/-5% Prior-Demand Jitter",
+          "status": "PASS",
+          "passed": true,
+          "top2_overlap": 1.0,
+          "detail": "Top-3 daily explanation drivers retained 100% overlap under +/-5% prior-day demand perturbation (SHAP daily factor ranking stability)."
+        }
+      ],
+      "counterfactual": {
+        "status": "PASS",
+        "passed": true,
+        "model_key": "hist_gradient_boosting",
+        "peak_hr": 8,
+        "factor_tested": "Recent multi-week average at this same hour",
+        "raw_feature": "same_hour_window_mean",
+        "perturbation_scope": "Single factor what-if check",
+        "perturbation": "Adjust 'Recent multi-week average at this same hour' from 651.8 to historical average (179.1)",
+        "expected_direction": "decrease (< 0)",
+        "actual_prediction_delta": -89.77206945724794,
+        "stated_contribution": 274.29,
+        "notes": "What-if check matches explanation: forecast moved by -89.8 rentals (expected decrease (< 0) when removing a +274.3 rental factor impact). Combined calendar and yesterday effects make exact 1-to-1 size matching approximate."
+      },
+      "stability": {
+        "check_name": "Explanation Stability Under +/-5% Prior-Demand Jitter",
+        "status": "PASS",
+        "passed": true,
+        "top2_overlap": 1.0,
+        "detail": "Top-3 daily explanation drivers retained 100% overlap under +/-5% prior-day demand perturbation (SHAP daily factor ranking stability)."
+      }
+    },
+    {
+      "model_key": "sarima",
+      "model_name": "SARIMA (Statsmodels)",
+      "forecast_date": "2012-12-11",
+      "overall_status": "PASS",
+      "overall_passed": true,
+      "explanation_faithfulness": "High",
+      "explanation_confidence": "High",
+      "prediction_uncertainty": "Use caution",
+      "checks": [
+        {
+          "check_name": "Forecast Origin Isolation (No Future Data)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated strictly from origin 2012-12-10 23:00:00."
+        },
+        {
+          "check_name": "Model-Specific Attribution Alignment",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated natively by Time-Series Carry-Over & Schedule Sensitivity (SARIMA)."
+        },
+        {
+          "check_name": "Counterfactual Check (Working-day schedule adjustment)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Switching the working-day schedule moved the forecast by -381.54 rentals, matching expected decrease (< 0)."
+        },
+        {
+          "check_name": "Explanation Stability Under Minor Perturbation",
+          "status": "PASS",
+          "passed": true,
+          "top2_overlap": 1.0,
+          "detail": "SARIMA (Statsmodels) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+        }
+      ],
+      "counterfactual": {
+        "status": "PASS",
+        "passed": true,
+        "model_key": "sarima",
+        "peak_hr": 18,
+        "factor_tested": "Working-day schedule adjustment",
+        "raw_feature": "workingday",
+        "perturbation_scope": "Working-day calendar schedule what-if check",
+        "perturbation": "Switch working-day schedule (workday to weekend/holiday) on 2012-12-11",
+        "expected_direction": "decrease (< 0)",
+        "actual_prediction_delta": -381.5369960222663,
+        "stated_contribution": 381.5369960222663,
+        "notes": "Switching the working-day schedule moved the forecast by -381.54 rentals, matching expected decrease (< 0)."
+      },
+      "stability": {
+        "check_name": "Explanation Stability Under Minor Perturbation",
+        "status": "PASS",
+        "passed": true,
+        "top2_overlap": 1.0,
+        "detail": "SARIMA (Statsmodels) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+      }
+    },
+    {
+      "model_key": "sarima",
+      "model_name": "SARIMA (Statsmodels)",
+      "forecast_date": "2012-12-25",
+      "overall_status": "PASS",
+      "overall_passed": true,
+      "explanation_faithfulness": "High",
+      "explanation_confidence": "High",
+      "prediction_uncertainty": "Lower reliability",
+      "checks": [
+        {
+          "check_name": "Forecast Origin Isolation (No Future Data)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated strictly from origin 2012-12-24 23:00:00."
+        },
+        {
+          "check_name": "Model-Specific Attribution Alignment",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated natively by Time-Series Carry-Over & Schedule Sensitivity (SARIMA)."
+        },
+        {
+          "check_name": "Counterfactual Check (Working-day schedule adjustment)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Switching the working-day schedule moved the forecast by -304.85 rentals, matching expected decrease (< 0)."
+        },
+        {
+          "check_name": "Explanation Stability Under Minor Perturbation",
+          "status": "PASS",
+          "passed": true,
+          "top2_overlap": 1.0,
+          "detail": "SARIMA (Statsmodels) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+        }
+      ],
+      "counterfactual": {
+        "status": "PASS",
+        "passed": true,
+        "model_key": "sarima",
+        "peak_hr": 11,
+        "factor_tested": "Working-day schedule adjustment",
+        "raw_feature": "workingday",
+        "perturbation_scope": "Working-day calendar schedule what-if check",
+        "perturbation": "Switch working-day schedule (weekend/holiday to workday) on 2012-12-25",
+        "expected_direction": "decrease (< 0)",
+        "actual_prediction_delta": -304.8467463925604,
+        "stated_contribution": 304.8467463925604,
+        "notes": "Switching the working-day schedule moved the forecast by -304.85 rentals, matching expected decrease (< 0)."
+      },
+      "stability": {
+        "check_name": "Explanation Stability Under Minor Perturbation",
+        "status": "PASS",
+        "passed": true,
+        "top2_overlap": 1.0,
+        "detail": "SARIMA (Statsmodels) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+      }
+    },
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "Seasonal-Naive Baseline (t - 168h)",
+      "forecast_date": "2012-12-11",
+      "overall_status": "PASS",
+      "overall_passed": true,
+      "explanation_faithfulness": "High",
+      "explanation_confidence": "High",
+      "prediction_uncertainty": "Use caution",
+      "checks": [
+        {
+          "check_name": "Forecast Origin Isolation (No Future Data)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated strictly from origin 2012-12-10 23:00:00."
+        },
+        {
+          "check_name": "Model-Specific Attribution Alignment",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated natively by Last-Week Same-Hour Reference Rule."
+        },
+        {
+          "check_name": "Counterfactual Check (Observed demand at 5 PM one week earlier (2012-12-04))",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Baseline forecast moved by +50.00, tracking the 2012-12-04 17:00 observation 1-to-1."
+        },
+        {
+          "check_name": "Explanation Stability Under Minor Perturbation",
+          "status": "PASS",
+          "passed": true,
+          "top2_overlap": 1.0,
+          "detail": "Seasonal-Naive Baseline (t - 168h) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+        }
+      ],
+      "counterfactual": {
+        "status": "PASS",
+        "passed": true,
+        "model_key": "seasonal_naive",
+        "peak_hr": 17,
+        "factor_tested": "Observed demand at 5 PM one week earlier (2012-12-04)",
+        "raw_feature": "lag_168 (2012-12-04 17:00)",
+        "perturbation_scope": "Exact historical reference observation",
+        "perturbation": "Shift 2012-12-04 17:00 from 743 to 793 (+50)",
+        "expected_direction": "increase (+50.0 exact)",
+        "actual_prediction_delta": 50.0,
+        "stated_contribution": 190.75700934579436,
+        "notes": "Baseline forecast moved by +50.00, tracking the 2012-12-04 17:00 observation 1-to-1."
+      },
+      "stability": {
+        "check_name": "Explanation Stability Under Minor Perturbation",
+        "status": "PASS",
+        "passed": true,
+        "top2_overlap": 1.0,
+        "detail": "Seasonal-Naive Baseline (t - 168h) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+      }
+    },
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "Seasonal-Naive Baseline (t - 168h)",
+      "forecast_date": "2012-12-25",
+      "overall_status": "PASS",
+      "overall_passed": true,
+      "explanation_faithfulness": "High",
+      "explanation_confidence": "High",
+      "prediction_uncertainty": "Lower reliability",
+      "checks": [
+        {
+          "check_name": "Forecast Origin Isolation (No Future Data)",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated strictly from origin 2012-12-24 23:00:00."
+        },
+        {
+          "check_name": "Model-Specific Attribution Alignment",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Explanation generated natively by Last-Week Same-Hour Reference Rule."
+        },
+        {
+          "check_name": "Counterfactual Check (Observed demand at 8 AM one week earlier (2012-12-18))",
+          "status": "PASS",
+          "passed": true,
+          "detail": "Baseline forecast moved by +50.00, tracking the 2012-12-18 08:00 observation 1-to-1."
+        },
+        {
+          "check_name": "Explanation Stability Under Minor Perturbation",
+          "status": "PASS",
+          "passed": true,
+          "top2_overlap": 1.0,
+          "detail": "Seasonal-Naive Baseline (t - 168h) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+        }
+      ],
+      "counterfactual": {
+        "status": "PASS",
+        "passed": true,
+        "model_key": "seasonal_naive",
+        "peak_hr": 8,
+        "factor_tested": "Observed demand at 8 AM one week earlier (2012-12-18)",
+        "raw_feature": "lag_168 (2012-12-18 08:00)",
+        "perturbation_scope": "Exact historical reference observation",
+        "perturbation": "Shift 2012-12-18 08:00 from 662 to 712 (+50)",
+        "expected_direction": "increase (+50.0 exact)",
+        "actual_prediction_delta": 50.0,
+        "stated_contribution": 613.0714285714286,
+        "notes": "Baseline forecast moved by +50.00, tracking the 2012-12-18 08:00 observation 1-to-1."
+      },
+      "stability": {
+        "check_name": "Explanation Stability Under Minor Perturbation",
+        "status": "PASS",
+        "passed": true,
+        "top2_overlap": 1.0,
+        "detail": "Seasonal-Naive Baseline (t - 168h) uses deterministic historical lookups/state equations; explanations are reproducible and invariant without tree-splitting threshold sensitivity."
+      }
+    }
+  ]
+}

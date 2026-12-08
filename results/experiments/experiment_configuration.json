@@ -1,0 +1,145 @@
+{
+  "random_state": 42,
+  "forecast_horizon_hours": 24,
+  "forecast_origin_policy": "D-1 23:00:00",
+  "splits": {
+    "train_start": "2011-01-01 00:00:00",
+    "train_end": "2012-11-05 23:00:00",
+    "val_start": "2012-11-06 00:00:00",
+    "val_end": "2012-12-03 23:00:00",
+    "test_start": "2012-12-04 00:00:00",
+    "test_end": "2012-12-31 23:00:00",
+    "train_rows": 16200,
+    "val_rows": 672,
+    "test_rows": 672,
+    "pre_test_rows": 16872,
+    "test_days": 28,
+    "val_days": 28
+  },
+  "validation_folds": [
+    {
+      "fold": "Fold1_OctNov",
+      "start": "2012-10-09 00:00:00",
+      "end": "2012-11-05 23:00:00"
+    },
+    {
+      "fold": "Fold2_NovDec",
+      "start": "2012-11-06 00:00:00",
+      "end": "2012-12-03 23:00:00"
+    }
+  ],
+  "selected_tuning_config": {
+    "best_experiment_id": "E3_CAL_LAG24_FULL_ROLL",
+    "selection_metric": "val_rmse",
+    "validation_folds": [
+      "2012-10-09 to 2012-11-05 (Fold1)",
+      "2012-11-06 to 2012-12-03 (Fold2)"
+    ],
+    "estimator_type": "hist_gbm",
+    "train_window_days": null,
+    "history_window_days": 28,
+    "lag_mode": "lag_24",
+    "include_rolling": true,
+    "include_short_rolling": true,
+    "include_momentum": false,
+    "include_interactions": false,
+    "include_weather": true,
+    "max_depth": 8,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 20,
+    "l2_regularization": 1.0,
+    "max_iter": 100,
+    "learning_rate": 0.1,
+    "val_mae": 46.03745775470504,
+    "val_mse": 5828.250914596271,
+    "val_rmse": 76.34298209132436,
+    "weighted_ensemble_retained": false,
+    "weighted_ensemble_selected_for_production": false,
+    "weighted_ensemble_hgbm_weight": 1.0,
+    "sarima_best_config": {
+      "best_experiment_id": "SARIMA_K4_FOURIER_WX",
+      "train_window_days": 120,
+      "include_weather": true,
+      "val_mae": 67.55837188527947,
+      "val_mse": 10019.711871805916,
+      "val_rmse": 100.09851083710444
+    },
+    "validation_period": "2012-10-09 to 2012-12-03 (2x28d chronological folds)",
+    "rationale": "Selected standalone E3_CAL_LAG24_FULL_ROLL for HistGradientBoosting by 2-fold validation RMSE (76.34, MSE=5828.3, MAE=46.04) and SARIMA_K4_FOURIER_WX for SARIMA (val RMSE=100.10, MSE=10019.7, MAE=67.56); weighted HistGBM+SeasonalNaive ensemble (val RMSE=76.34) was retained strictly as a validation benchmark experiment and not promoted to production in favor of standalone E3_CAL_LAG24_FULL_ROLL."
+  },
+  "frozen_model_selection": {
+    "criterion": "val_rmse",
+    "selected_model_key": "hist_gradient_boosting",
+    "selected_model_name": "HistGradientBoosting Regressor",
+    "pooled_val_rmse": 76.34298209132436,
+    "pooled_val_mae": 46.03745775470504
+  },
+  "model_feature_schemas": {
+    "seasonal_naive": {
+      "config": "Same hour 7 days earlier (lag 168h)",
+      "feature_names": []
+    },
+    "hist_gradient_boosting": {
+      "config": "max_iter=100, max_depth=8, lr=0.1, window=28d, lags=lag_24, short_roll=True, weather=True",
+      "feature_names": [
+        "hr",
+        "weekday",
+        "day_of_month",
+        "mnth",
+        "season",
+        "yr",
+        "is_weekend",
+        "workingday",
+        "holiday",
+        "hr_sin",
+        "hr_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "mnth_sin",
+        "mnth_cos",
+        "lag_24",
+        "rolling_mean_24",
+        "rolling_std_24",
+        "rolling_max_24",
+        "rolling_min_24",
+        "rolling_mean_168",
+        "rolling_std_168",
+        "same_hour_7d_mean",
+        "same_hour_window_mean",
+        "rolling_mean_3h",
+        "rolling_mean_6h",
+        "wx_temp",
+        "wx_hum",
+        "wx_windspeed",
+        "wx_weathersit"
+      ]
+    },
+    "sarima": {
+      "config": "SARIMAX(2, 0, 1) + 24h Fourier + causal weather exog (120d fit)",
+      "feature_names": [
+        "workingday",
+        "holiday",
+        "wk_rush",
+        "wkend_mid",
+        "wx_temp",
+        "wx_ws",
+        "hr_s1",
+        "hr_c1",
+        "wk_s1",
+        "wk_c1",
+        "hr_s2",
+        "hr_c2",
+        "wk_s2",
+        "wk_c2",
+        "hr_s3",
+        "hr_c3",
+        "wk_s3",
+        "wk_c3",
+        "hr_s4",
+        "hr_c4",
+        "wk_s4",
+        "wk_c4"
+      ]
+    }
+  }
+}

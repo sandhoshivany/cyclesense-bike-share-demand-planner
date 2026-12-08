@@ -1,0 +1,64 @@
+{
+  "selection_criterion": "val_rmse",
+  "selected_model_key": "hist_gradient_boosting",
+  "selected_model_name": "HistGradientBoosting Regressor",
+  "val_rmse": 76.34298209132436,
+  "val_mse": 5828.250914596271,
+  "val_mae": 46.03745775470504,
+  "mae": 43.65160400008039,
+  "mse": 5517.955462128594,
+  "rmse": 74.28294193237498,
+  "total_runtime_sec": 4.182069100032095,
+  "simplicity_rubric_scores": {
+    "seasonal_naive": 1.0,
+    "hist_gradient_boosting": 0.85,
+    "sarima": 0.65
+  },
+  "scored_candidates": [
+    {
+      "model_key": "hist_gradient_boosting",
+      "model_name": "HistGradientBoosting Regressor",
+      "val_rmse": 76.34298209132436,
+      "val_mse": 5828.250914596271,
+      "val_mae": 46.03745775470504,
+      "runtime_sec": 4.182069100032095,
+      "simplicity_rubric": 0.85
+    },
+    {
+      "model_key": "sarima",
+      "model_name": "SARIMA (Statsmodels)",
+      "val_rmse": 100.09851083710444,
+      "val_mse": 10019.711871805916,
+      "val_mae": 67.55837188527947,
+      "runtime_sec": 14.420770199969411,
+      "simplicity_rubric": 0.65
+    },
+    {
+      "model_key": "seasonal_naive",
+      "model_name": "Seasonal-Naive Baseline (t - 168h)",
+      "val_rmse": 120.2685038438798,
+      "val_mse": 14464.513016845329,
+      "val_mae": 74.11485451761102,
+      "runtime_sec": 0.3123164001153782,
+      "simplicity_rubric": 1.0
+    }
+  ],
+  "rationale": "Selected HistGradientBoosting Regressor strictly by lowest pre-test val_rmse (76.34), frozen prior to evaluating the held-out 28-day test set.",
+  "test_total_runtime_sec": 3.5298704000306316,
+  "total_evaluation_pipeline_runtime_sec": 29.15484450000804,
+  "under_10_min_cpu_limit": true,
+  "split_info": {
+    "train_start": "2011-01-01 00:00:00",
+    "train_end": "2012-11-05 23:00:00",
+    "val_start": "2012-11-06 00:00:00",
+    "val_end": "2012-12-03 23:00:00",
+    "test_start": "2012-12-04 00:00:00",
+    "test_end": "2012-12-31 23:00:00",
+    "train_rows": 16200,
+    "val_rows": 672,
+    "test_rows": 672,
+    "pre_test_rows": 16872,
+    "test_days": 28,
+    "val_days": 28
+  }
+}

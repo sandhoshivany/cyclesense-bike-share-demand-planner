@@ -1,0 +1,63 @@
+{
+  "audit_date": "2026-12-07",
+  "dataset_verified": {
+    "raw_rows": 17379,
+    "grid_rows": 17544,
+    "missing_raw_hours": 165,
+    "duplicate_timestamps": 0,
+    "negative_targets": 0,
+    "test_observed_hours": 670
+  },
+  "correctly_implemented": [
+    "Strict chronological splitting (no random splits, train_max < val_min < test_min)",
+    "Realized weather and casual/registered excluded from model feature schemas",
+    "Rolling 24-hour-ahead simulation masks targets and weather > D-1 23:00",
+    "Batch training features match D-1 23:00 inference features (max_abs_diff <= 1.05e-12)",
+    "SARIMA memory apply() vs serialized filter(fitted_params) exact parity (max_abs_diff = 0.0)",
+    "Validation-RMSE model selection frozen prior to untouched test evaluation"
+  ],
+  "issues_detected": [
+    {
+      "id": "AUDIT-01",
+      "severity": "MODERATE",
+      "category": "Offline vs Deployed Inference Mismatch / In-Sample Residual Leakage",
+      "location": "app/streamlit_app.py:148-171",
+      "description": "Prediction Interval Explorer called compute_validation_forecasts_for_intervals() using the Train+Val refitted model over Val, yielding in-sample residuals (q10=-53.03, q90=+50.92) instead of true out-of-sample validation residuals from validation_forecasts.parquet (q10=-86.04, q90=+84.29)."
+    },
+    {
+      "id": "AUDIT-02",
+      "severity": "MODERATE",
+      "category": "Missing Safeguard",
+      "location": "src/features/feature_engineering.py:133-200",
+      "description": "Positional shift(24/168/336/672) and rolling(168) assume contiguous 1h DatetimeIndex spacing without validating or enforcing 1h grid regularity."
+    },
+    {
+      "id": "AUDIT-03",
+      "severity": "MODERATE",
+      "category": "Validation Methodology",
+      "location": "src/evaluation/tuning.py, src/evaluation/comparison.py",
+      "description": "Single 28-day pre-test validation window (post-Hurricane Sandy Nov 6-Dec 3) introduces single-window selection variance; multi-window expanding validation improves stability."
+    },
+    {
+      "id": "AUDIT-04",
+      "severity": "LOW",
+      "category": "Missing Safeguard",
+      "location": "src/models/sarima.py:115-141",
+      "description": "_filter_to_origin lacked explicit len(future_cal_df)==24 and finite exogenous assertions before forecast(steps=24)."
+    },
+    {
+      "id": "AUDIT-05",
+      "severity": "LOW",
+      "category": "Defense-in-Depth & Reproducibility",
+      "location": "src/monitoring/performance_monitor.py:368, results/experiments/",
+      "description": "compute_drift_monitoring called build_features(full_df) without split masking, and experiment_configuration.json schema manifest was absent."
+    }
+  ],
+  "remediations_verified": [
+    "AUDIT-01 fixed in app/streamlit_app.py and src/monitoring/performance_monitor.py (out-of-sample validation_forecasts.parquet intervals verified via test_deployed_interval_calibration_uses_out_of_sample_validation_residuals)",
+    "AUDIT-02 fixed in src/features/feature_engineering.py (1h grid alignment enforced before lag shifts, verified via test_lag_alignment_resilient_to_gapped_index)",
+    "AUDIT-03 fixed in src/evaluation/tuning.py and src/evaluation/comparison.py (2x28d pre-test validation folds Fold1_OctNov + Fold2_NovDec)",
+    "AUDIT-04 fixed in src/models/sarima.py (24h future_cal_df and non-NaN exog checks)",
+    "AUDIT-05 fixed in src/monitoring/performance_monitor.py and comparison.py (split-masked drift features + experiment_configuration.json)"
+  ]
+}

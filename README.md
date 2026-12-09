@@ -134,7 +134,7 @@ python -m src.run_pipeline
 
 - **Demo Video:** [Watch CycleSense AI Demonstration](https://youtu.be/Bs0jKLKfyys)
 - **Live Cloud Application:** [Launch CycleSense AI](https://cyclesense-bike-share-demand-planner-xbjjmf5yvuv2x3czmjkfjp.streamlit.app/)
-- **GitHub Repository:** [CycleSense AI Source Code](https://github.com/sandhoshivany/cyclesense-ai)
+
 
 ---
 
